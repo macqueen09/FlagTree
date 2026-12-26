@@ -16,6 +16,17 @@ from tensor_reference import TensorProgram
 
 class TestReplayDiagnostics(unittest.TestCase):
 
+    def test_precise_sqrt_reference(self):
+        program = TensorProgram(dict(ops=[], types={}), [], [])
+        op = dict(name="tt.precise_sqrt", attrs={}, inputs=["x"], outputs=["y"])
+        x = np.array([-0.0, 0.0, 0.25, 2.0, 4.0, np.inf, -1.0, np.nan], dtype=np.float32)
+        with np.errstate(invalid="ignore"):
+            result = program.apply(op, [x], "tensor<8xf32>")
+        self.assertEqual(result.dtype, np.float32)
+        expected = np.array([0x80000000, 0, 0x3f000000, 0x3fb504f3, 0x40000000, 0x7f800000], dtype=np.uint32)
+        np.testing.assert_array_equal(result[:6].view(np.uint32), expected)
+        self.assertTrue(np.isnan(result[6:]).all())
+
     def test_program_ownership_of_atomic_updates(self):
         mem = np.array([5, 7], dtype=np.int32)
         p = TensorProgram(dict(ops=[], types=dict(prev="i32")), [mem], ["rw"])

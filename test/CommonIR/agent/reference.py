@@ -64,6 +64,7 @@ UNARY = {
     "math.cos": np.cos,
     "math.sin": np.sin,
     "math.sqrt": np.sqrt,
+    "tt.precise_sqrt": np.sqrt,
     "math.floor": np.floor,
     "math.ceil": np.ceil,
     "math.absf": np.abs,
