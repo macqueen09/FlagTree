@@ -1,0 +1,399 @@
+{
+  "schema": 1,
+  "source_sha256": "17a6ce03673dcf79b882900564f2ce69a000a5fd93348a999bd39e5afd723744",
+  "args": [
+    "v0",
+    "v1",
+    "v2"
+  ],
+  "entry": 0,
+  "blocks": [
+    [
+      "v0",
+      "v1",
+      "v2"
+    ]
+  ],
+  "types": {
+    "v0": "!tt.ptr<f32>",
+    "v1": "!tt.ptr<i32>",
+    "v2": "!tt.ptr<f32>",
+    "v3": "tensor<32xi32>",
+    "v4": "i32",
+    "v5": "tensor<32xi32>",
+    "v6": "tensor<32xi32>",
+    "v7": "tensor<32xi32>",
+    "v8": "tensor<32x!tt.ptr<i32>>",
+    "v9": "tensor<32x!tt.ptr<i32>>",
+    "v10": "tensor<32xi32>",
+    "v11": "!tile.buf<[32], i32, ub>",
+    "v12": "tensor<32xi32>",
+    "v13": "tensor<32xi1>",
+    "v14": "tensor<32xi1>",
+    "v15": "tensor<32xi1>",
+    "v16": "tensor<32x!tt.ptr<f32>>",
+    "v17": "tensor<32x!tt.ptr<f32>>",
+    "v18": "tensor<32xf32>",
+    "v19": "!tile.buf<[32], f32, ub>",
+    "v20": "tensor<32xf32>",
+    "v21": "!tt.ptr<f32>",
+    "v22": "tensor<32xi32>",
+    "v23": "tensor<32x!tt.ptr<f32>>",
+    "v24": "tensor<32x!tt.ptr<f32>>",
+    "v25": "tensor<32xf32>"
+  },
+  "ops": [
+    {
+      "name": "arith.constant",
+      "line": 3,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [
+        "v3"
+      ],
+      "attrs": {
+        "value": 3
+      }
+    },
+    {
+      "name": "arith.constant",
+      "line": 4,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [
+        "v4"
+      ],
+      "attrs": {
+        "value": 1
+      }
+    },
+    {
+      "name": "arith.constant",
+      "line": 5,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [
+        "v5"
+      ],
+      "attrs": {
+        "value": 7
+      }
+    },
+    {
+      "name": "arith.constant",
+      "line": 6,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [
+        "v6"
+      ],
+      "attrs": {
+        "value": 0
+      }
+    },
+    {
+      "name": "tt.make_range",
+      "line": 7,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [
+        "v7"
+      ],
+      "attrs": {
+        "end": 32,
+        "start": 0
+      }
+    },
+    {
+      "name": "tt.splat",
+      "line": 8,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v1"
+      ],
+      "outputs": [
+        "v8"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tt.addptr",
+      "line": 9,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v8",
+        "v7"
+      ],
+      "outputs": [
+        "v9"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tt.load",
+      "line": 10,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v9"
+      ],
+      "outputs": [
+        "v10"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tile.alloc",
+      "line": 11,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [
+        "v11"
+      ],
+      "attrs": {
+        "space": "ub"
+      }
+    },
+    {
+      "name": "tile.store_tensor",
+      "line": 12,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v10",
+        "v11"
+      ],
+      "outputs": [],
+      "attrs": {}
+    },
+    {
+      "name": "tile.to_tensor",
+      "line": 13,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v11"
+      ],
+      "outputs": [
+        "v12"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "arith.cmpi",
+      "line": 14,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v12",
+        "v6"
+      ],
+      "outputs": [
+        "v13"
+      ],
+      "attrs": {
+        "predicate": "sge"
+      }
+    },
+    {
+      "name": "arith.cmpi",
+      "line": 15,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v12",
+        "v5"
+      ],
+      "outputs": [
+        "v14"
+      ],
+      "attrs": {
+        "predicate": "slt"
+      }
+    },
+    {
+      "name": "arith.andi",
+      "line": 16,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v13",
+        "v14"
+      ],
+      "outputs": [
+        "v15"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tt.splat",
+      "line": 17,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v0"
+      ],
+      "outputs": [
+        "v16"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tt.addptr",
+      "line": 18,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v16",
+        "v7"
+      ],
+      "outputs": [
+        "v17"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tt.load",
+      "line": 19,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v17"
+      ],
+      "outputs": [
+        "v18"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tile.alloc",
+      "line": 20,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [
+        "v19"
+      ],
+      "attrs": {
+        "space": "ub"
+      }
+    },
+    {
+      "name": "tile.store_tensor",
+      "line": 21,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v18",
+        "v19"
+      ],
+      "outputs": [],
+      "attrs": {}
+    },
+    {
+      "name": "tile.to_tensor",
+      "line": 22,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v19"
+      ],
+      "outputs": [
+        "v20"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tt.addptr",
+      "line": 23,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v2",
+        "v4"
+      ],
+      "outputs": [
+        "v21"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "arith.muli",
+      "line": 24,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v12",
+        "v3"
+      ],
+      "outputs": [
+        "v22"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tt.splat",
+      "line": 25,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v21"
+      ],
+      "outputs": [
+        "v23"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tt.addptr",
+      "line": 26,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v23",
+        "v22"
+      ],
+      "outputs": [
+        "v24"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tt.atomic_rmw",
+      "line": 27,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v24",
+        "v20",
+        "v15"
+      ],
+      "outputs": [
+        "v25"
+      ],
+      "attrs": {
+        "kind": "fadd",
+        "semantics": "acq_rel",
+        "scope": "gpu"
+      }
+    },
+    {
+      "name": "tt.return",
+      "line": 28,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [],
+      "attrs": {}
+    }
+  ],
+  "inouts": 1
+}

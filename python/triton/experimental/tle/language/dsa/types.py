@@ -14,9 +14,9 @@ def builtin(fn):
 
     @wraps(fn)
     def wrapper(*args, **kwargs):
-        if "_builder" not in kwargs or kwargs["_builder"] is None:
+        if "_semantic" not in kwargs or kwargs["_semantic"] is None:
             raise ValueError("Did you forget to add @triton.jit ? "
-                             "(`_builder` argument must be provided outside of JIT functions.)")
+                             "(`_semantic` argument must be provided outside of JIT functions.)")
         return fn(*args, **kwargs)
 
     setattr(wrapper, TRITON_BUILTIN, True)
@@ -136,11 +136,12 @@ class buffer(tl.base_value):
         return res + '>'
 
     @builtin
-    def subview(self, offsets: List, sizes: List[tl.constexpr], strides: List[tl.constexpr], _builder=None) -> 'buffer':
+    def subview(self, offsets: List, sizes: List[tl.constexpr], strides: List[tl.constexpr],
+                _semantic=None) -> 'buffer':
         from .core import subview
-        return subview(self, offsets, sizes, strides, _builder=_builder)
+        return subview(self, offsets, sizes, strides, _semantic=_semantic)
 
     @builtin
-    def to_tensor(self, writable=True, target_shape=None, _builder=None) -> tl.tensor:
+    def to_tensor(self, writable=True, target_shape=None, _semantic=None) -> tl.tensor:
         from .core import to_tensor
-        return to_tensor(self, writable=writable, target_shape=target_shape, _builder=_builder)
+        return to_tensor(self, writable=writable, target_shape=target_shape, _semantic=_semantic)

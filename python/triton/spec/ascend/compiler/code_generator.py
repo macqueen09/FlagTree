@@ -73,7 +73,12 @@ def _is_constexpr(o: Any) -> bool:
 
 
 def _is_native_nontensor_value(value):
-    native_nontensor_types = (language.dtype, language.tuple)
+    # Tuple leaves carrying runtime tensors or pointers must be passed as
+    # SSA operands across tt.call. Capturing the entire tuple as constexpr
+    # would reference the caller's region from the callee.
+    if isinstance(value, language.tuple):
+        return all(_is_constexpr(item) or _is_native_nontensor_value(item) for item in value)
+    native_nontensor_types = (language.dtype, )
     # TLE descriptors such as pipes are Python compile-time objects; they opt in
     # explicitly so unrelated objects with common attributes are not misclassified.
     return isinstance(value, native_nontensor_types) or getattr(value, "__triton_compile_time_value__", False)
@@ -774,6 +779,16 @@ class CodeGenerator(ast.NodeVisitor):
         return value
 
     def _apply_binary_method(self, method_name, lhs, rhs):
+        if (method_name == "__pow__" and (_is_triton_tensor(lhs) or _is_triton_tensor(rhs))
+                and getattr(self.builder.options, "tle_agent_intrinsics", False)):
+            from triton.language.extra.cann import libdevice
+            from triton.experimental.tle.language.dsa.numerics import powi32
+            base, exponent = self.semantic.to_tensor(lhs), self.semantic.to_tensor(rhs)
+            if base.dtype == language.float32:
+                if exponent.dtype == language.int32:
+                    return self.call_JitFunction(powi32, [base, exponent], {})
+                if exponent.dtype == language.float32:
+                    return libdevice.pow(base, exponent, _semantic=self.semantic)
         # TODO: raise something meaningful if getattr fails below, esp for reverse method
         if _is_triton_tensor(lhs):
             return getattr(lhs, method_name)(rhs, _semantic=self.semantic)
@@ -1423,6 +1438,69 @@ class CodeGenerator(ast.NodeVisitor):
         if isinstance(fn, (BoundJITMethod, BoundConstexprFunction)):
             args.insert(0, fn.__self__)
             fn = fn.__func__
+        # Resolve the callable after Python alias and nested JIT resolution.
+        # DSL wrappers invoke tl.* directly with _semantic, so they do not
+        # re-enter this visitor. Atomic and descriptor semantics stay intact.
+        if getattr(self.builder.options, "tle_agent_intrinsics", False) and fn is language.dot:
+            # allow_tf32 permits reduced precision but does not require it.
+            # This backend can always keep the full FP32 inputs instead.
+            if len(args) < 5 and _unwrap_if_constexpr(kws.get("allow_tf32")) is True:
+                kws = dict(kws, allow_tf32=constexpr(False))
+        if getattr(self.builder.options, "tle_agent_intrinsics", False) and fn is extension.custom:
+            from triton.experimental.tle.language.dsa.portable import resolve
+            alternative = resolve(args, kws)
+            if alternative is not None:
+                fn, args = alternative
+                kws = {}
+        if getattr(self.builder.options, "tle_stage_memory", False):
+            if fn is language.histogram and not getattr(self.builder.options, "tle_agent_intrinsics", False):
+                # Agent IR counts active bins directly. Only the native
+                # staged route needs correction for excluded lanes.
+                from triton.experimental.tle.language.dsa.numerics import checked_histogram
+                fn = checked_histogram
+            if fn is language.load or fn is language.store or fn is language.make_block_ptr:
+                from triton.experimental.tle import dsa
+                fn = {language.load: dsa.load, language.store: dsa.store, language.make_block_ptr:
+                      dsa.partition_view}[fn]
+        if (getattr(self.builder.options, "tle_stage_memory", False)
+                or getattr(self.builder.options, "tle_agent_intrinsics", False)):
+            if getattr(fn, "__module__", None) == "triton.language.extra.libdevice":
+                from triton.experimental.tle.language.dsa.numerics import ascend_intrinsic
+                fn = ascend_intrinsic(fn)
+        if (getattr(self.builder.options, "tle_agent_intrinsics", False) and len(args) == 1
+                and isinstance(args[0], tensor) and args[0].dtype == language.float64):
+            from triton.language.extra.cann import libdevice
+            if fn is libdevice.tan:
+                from triton.experimental.tle.language.dsa.numerics import tan64
+                fn = tan64
+        if (getattr(self.builder.options, "tle_agent_intrinsics", False) and len(args) == 2
+                and isinstance(args[0], tensor)):
+            from triton.language.extra.cann import libdevice
+            from triton.experimental.tle.language.dsa import numerics
+            if fn is libdevice.pow:
+                exponent = _unwrap_if_constexpr(args[1])
+                if (args[0].dtype == language.float32 and type(exponent) is int
+                        and -0x1000000 <= exponent <= 0x1000000):
+                    # CANN has no mixed (float32, int32) pow overload.
+                    # Exact int -> float conversion preserves exponent parity.
+                    args = [args[0], constexpr(float(exponent))]
+                elif args[0].dtype == language.float64:
+                    fn = numerics.pow64
+            elif (fn is libdevice.nextafter and args[0].dtype == language.float32 and isinstance(args[1], tensor)
+                  and args[1].dtype == language.float32):
+                fn = numerics.nextafter32
+            elif fn is libdevice.ldexp and args[0].dtype == language.float64:
+                fn = numerics.ldexp64
+        if getattr(self.builder.options, "tle_precise_math", False) and fn is language.math.umulhi:
+            types = [a.dtype for a in args if isinstance(a, tensor)]
+            if types and all(ty == language.uint32 for ty in types):
+                from triton.experimental.tle.language.dsa.numerics import umulhi32
+                fn = umulhi32
+        if getattr(self.builder.options, "tle_precise_math", False) and fn is language.math.fma:
+            types = [a.dtype for a in args if isinstance(a, tensor)]
+            if types and all(ty == language.float32 for ty in types):
+                from triton.experimental.tle.language.dsa.numerics import fma32
+                fn = fma32
         if isinstance(fn, JITFunction):
             _check_fn_args(node, fn, args)
             return self.call_JitFunction(fn, args, kws)
@@ -1431,7 +1509,18 @@ class CodeGenerator(ast.NodeVisitor):
             # Copy builder's location and insertion point.
             ip, last_loc = self._get_insertion_point_and_loc()
             # Use ascend_builder if this function is a builtin extension operation.
-            _builder = self.ascend_builder if extension.is_builtin(fn) else self.builder
+            use_ascend = extension.is_builtin(fn)
+            if args and "out" in kws and getattr(fn, "__name__", "") == "call":
+                # The compatibility spelling raw.call("ascend_...", ..., out=...)
+                # invokes the same extension builder as al.custom. Synchronize
+                # the insertion point even in a temporary loop-carried-value
+                # discovery block. A stale builder would leave uses of erased
+                # SSA values in the enclosing block.
+                from triton.experimental.tle.language.raw import call as raw_call
+                if fn is raw_call:
+                    name = language.core._unwrap_if_constexpr(args[0])
+                    use_ascend = isinstance(name, str) and name.startswith("ascend_")
+            _builder = self.ascend_builder if use_ascend else self.builder
             self._set_insertion_point_and_loc(ip, last_loc, _builder)
             extra_kwargs = dict()
 

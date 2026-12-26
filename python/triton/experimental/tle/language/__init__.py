@@ -28,6 +28,12 @@ __all__ = [
 
 
 def __getattr__(name):
+    if name in ("extract_tile", "cumsum"):
+        # Keep the optional Ascend plugin lazy on other builds.
+        module = import_module(f"{__name__}.dsa." + ("core" if name == "extract_tile" else "numerics"))
+        value = getattr(module, name)
+        globals()[name] = value
+        return value
     if name == "dsa":
         module = import_module(f"{__name__}.dsa")
         globals()[name] = module

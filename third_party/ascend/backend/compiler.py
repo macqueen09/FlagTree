@@ -878,6 +878,12 @@ def get_libdevice():
 
 @dataclass(frozen=True)
 class NPUOptions:
+    # Process default is captured once, before JIT caches are populated.
+    # Explicit per-launch values participate in both the JIT and disk cache keys.
+    tle_stage_memory: bool = os.getenv("FLAGTREE_ASCEND_TLE_MEMORY", "0") == "1"
+    # Use the typed intrinsic subset of the explicit Agent IR importer.
+    tle_agent_intrinsics: bool = False
+    tle_precise_math: bool = os.getenv("FLAGTREE_ASCEND_TLE_PRECISE_MATH", "0") == "1"
     debug: bool = False
     # FlagPrism: instrumentation mode participates in the option hash.
     instrumentation_mode: str = ""
@@ -1080,6 +1086,9 @@ class AscendBackend(BaseBackend):
         if self.target.backend == "npu":
             args = {k: opts[k] for k in NPUOptions.__dataclass_fields__.keys() if k in opts}
             args.setdefault("arch", self.target.arch)
+            for name in ("tle_stage_memory", "tle_precise_math", "tle_agent_intrinsics"):
+                if name in args and not isinstance(args[name], bool):
+                    raise TypeError(f"{name} must be a bool")
             options = NPUOptions(**args)
         else:
             raise NotImplementedError(f"Backend '{self.target.backend}' is not supported. "
@@ -1134,6 +1143,32 @@ class AscendBackend(BaseBackend):
         else:
             raise NotImplementedError(f"Backend '{self.target.backend}' is not supported. "
                                       "Please ensure the target backend is set to 'npu'.")
+
+    def add_agent_stages(self, stages, options, language):
+        """Optional ABI for static TLE schedules. Run separately from npubin.
+
+        Consumers pass shapes, blocks, folder and recipe in the metadata and
+        receive a checked launcher. No optional import on the normal JIT path.
+        """
+        if stages or options.force_simt_only or options.parallel_mode != "simd":
+            raise ValueError("Agent IR requires a fresh SIMD stage chain")
+        original = {}
+        self.add_stages(original, options, language)
+        if list(original)[:2] != ["ttir", "ttadapter"]:
+            raise RuntimeError("unrecognized Common IR boundary")
+        from triton.experimental.tle.agent.pipeline import materialize, link_library
+
+        def to_agent_ir(mod, metadata):
+            return materialize(mod, metadata["shapes"], metadata["blocks"], metadata["folder"], metadata["recipe"],
+                               launch=metadata.get("launch"))
+
+        def to_launcher(schedule_and_source, metadata):
+            shapes = metadata.get("launch", {}).get("shapes", metadata["shapes"])
+            return link_library(*schedule_and_source, shapes, metadata["blocks"], metadata["recipe"])
+
+        stages["ttir"] = original["ttir"]
+        stages["agent_ir"] = to_agent_ir
+        stages["agent_so"] = to_launcher
 
     @functools.lru_cache()
     def hash(self):

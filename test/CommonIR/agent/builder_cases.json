@@ -1,0 +1,89 @@
+{
+  "sum_1_16": {
+    "blocks": 1,
+    "checked": false,
+    "file": "fixtures/sum_1_16.json",
+    "sha256": "1dc24477ce7b6cb4c84194bb73683dff0782f627ec681032fdddb76015b8b00e",
+    "shapes": [
+      [
+        1,
+        16
+      ],
+      [
+        1
+      ]
+    ]
+  },
+  "mm_16_16_16_16_f32": {
+    "blocks": 1,
+    "checked": false,
+    "file": "fixtures/mm_16_16_16_16_f32.json",
+    "sha256": "ed380ac92257db1a7c2026d4bc4de6079c9a6cc3f30ae934bcf90be663fefcfb",
+    "shapes": [
+      [
+        16,
+        16
+      ],
+      [
+        16,
+        16
+      ],
+      [
+        16,
+        16
+      ]
+    ]
+  },
+  "external_cube": {
+    "blocks": 1,
+    "checked": false,
+    "file": "fixtures/external_cube.json",
+    "sha256": "29b64ba912757d9594e8b168f6307fcfcccdc8238c439887ba8105c889d7d0b0",
+    "shapes": [
+      [
+        16,
+        16
+      ],
+      [
+        16,
+        16
+      ],
+      [
+        16,
+        16
+      ]
+    ]
+  },
+  "dense_max": {
+    "blocks": 8,
+    "checked": false,
+    "file": "fixtures/dense_max.json",
+    "sha256": "b7fcde7ad492df8cafc33287bd9e19cbbe4ed279eb9e478212ef5931ad9a459f",
+    "shapes": [
+      [
+        8,
+        128
+      ],
+      [
+        8
+      ]
+    ]
+  },
+  "window_dot": {
+    "blocks": 1,
+    "checked": true,
+    "file": "fixtures/window_dot.json",
+    "sha256": "f96dc386f887e932e11ad958c0e899f65ad158a66ce6ea02995052bdb285d0d1",
+    "shapes": [
+      [
+        49920
+      ],
+      [
+        18432
+      ],
+      [
+        16384
+      ]
+    ]
+  }
+}

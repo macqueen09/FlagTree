@@ -1,0 +1,332 @@
+{
+  "schema": 1,
+  "source_sha256": "2b700ade6f1267712ca4d2dcd4592faa90f340a262d5eedf9a1c265ecdaaa33c",
+  "args": [
+    "v0",
+    "v1",
+    "v2"
+  ],
+  "entry": 0,
+  "blocks": [
+    [
+      "v0",
+      "v1",
+      "v2"
+    ]
+  ],
+  "types": {
+    "v0": "!tt.ptr<f32>",
+    "v1": "!tt.ptr<f32>",
+    "v2": "!tt.ptr<f32>",
+    "v3": "i32",
+    "v4": "i32",
+    "v5": "i32",
+    "v6": "tensor<128xi32>",
+    "v7": "tensor<128xi32>",
+    "v8": "tensor<128xi32>",
+    "v9": "!tile.buf<[128], f32, ub>",
+    "v10": "!tile.buf<[128], f32, ub>",
+    "v11": "tensor<128x!tt.ptr<f32>>",
+    "v12": "tensor<128x!tt.ptr<f32>>",
+    "v13": "tensor<128x!tt.ptr<f32>>",
+    "v14": "tensor<128x!tt.ptr<f32>>",
+    "v15": "!tile.buf<[128], f32, ub>",
+    "v16": "tensor<128xf32>",
+    "v17": "tensor<128xf32>",
+    "v18": "tensor<128xf32>",
+    "v19": "tensor<128x!tt.ptr<f32>>",
+    "v20": "tensor<128x!tt.ptr<f32>>"
+  },
+  "ops": [
+    {
+      "name": "arith.constant",
+      "line": 3,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [
+        "v3"
+      ],
+      "attrs": {
+        "value": 128
+      }
+    },
+    {
+      "name": "tt.get_program_id",
+      "line": 4,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [
+        "v4"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "arith.muli",
+      "line": 5,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v4",
+        "v3"
+      ],
+      "outputs": [
+        "v5"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tt.make_range",
+      "line": 6,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [
+        "v6"
+      ],
+      "attrs": {
+        "end": 128,
+        "start": 0
+      }
+    },
+    {
+      "name": "tt.splat",
+      "line": 7,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v5"
+      ],
+      "outputs": [
+        "v7"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "arith.addi",
+      "line": 8,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v7",
+        "v6"
+      ],
+      "outputs": [
+        "v8"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tile.alloc",
+      "line": 9,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [
+        "v9"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tile.alloc",
+      "line": 10,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [
+        "v10"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tt.splat",
+      "line": 11,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v0"
+      ],
+      "outputs": [
+        "v11"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tt.addptr",
+      "line": 12,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v11",
+        "v8"
+      ],
+      "outputs": [
+        "v12"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tile.copy",
+      "line": 13,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v12",
+        "v9"
+      ],
+      "outputs": [],
+      "attrs": {}
+    },
+    {
+      "name": "tt.splat",
+      "line": 14,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v1"
+      ],
+      "outputs": [
+        "v13"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tt.addptr",
+      "line": 15,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v13",
+        "v8"
+      ],
+      "outputs": [
+        "v14"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tile.copy",
+      "line": 16,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v14",
+        "v10"
+      ],
+      "outputs": [],
+      "attrs": {}
+    },
+    {
+      "name": "tile.alloc",
+      "line": 17,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [
+        "v15"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tile.to_tensor",
+      "line": 18,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v9"
+      ],
+      "outputs": [
+        "v16"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tile.to_tensor",
+      "line": 19,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v10"
+      ],
+      "outputs": [
+        "v17"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "arith.addf",
+      "line": 20,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v16",
+        "v17"
+      ],
+      "outputs": [
+        "v18"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tile.store_tensor",
+      "line": 21,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v18",
+        "v15"
+      ],
+      "outputs": [],
+      "attrs": {}
+    },
+    {
+      "name": "tt.splat",
+      "line": 22,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v2"
+      ],
+      "outputs": [
+        "v19"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tt.addptr",
+      "line": 23,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v19",
+        "v8"
+      ],
+      "outputs": [
+        "v20"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tile.copy",
+      "line": 24,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v15",
+        "v20"
+      ],
+      "outputs": [],
+      "attrs": {}
+    },
+    {
+      "name": "tt.return",
+      "line": 25,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [],
+      "attrs": {}
+    }
+  ]
+}

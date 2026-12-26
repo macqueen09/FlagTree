@@ -613,6 +613,10 @@ def compute_cache_key(kernel_key_cache, specialization, options):
 
 class JITFunction(JITCallable, KernelInterface[T]):
 
+    # An opt-in integration can handle a subset of kernels and use the same
+    # device-specific argument binder. NotImplemented keeps the native path.
+    launch_adapter = None
+
     def is_gluon(self):
         return False
 
@@ -721,6 +725,11 @@ class JITFunction(JITCallable, KernelInterface[T]):
             hook(*args, **kwargs)
 
         kernel_cache, kernel_key_cache, target, backend, binder = self.device_caches[device]
+        adapter = type(self).launch_adapter
+        if adapter is not None:
+            result = adapter(self, grid, warmup, args, kwargs, backend, binder)
+            if result is not NotImplemented:
+                return result
         # specialization is list[tuple[str, Any]], where first element of tuple is
         # the type and the second parameter is the 'specialization' value.
         bound_args, specialization, options = binder(*args, **kwargs)

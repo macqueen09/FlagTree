@@ -19,7 +19,18 @@ def _build_ascend_impl() -> dict[str, ...]:
                                                                          remote, shard_id, signal, signal_wait, n_pes,
                                                                          get_local_rank, get_global_rank, shmem_fence)
 
+    from triton.experimental.tle.language.dsa.tensorview import (
+        make_gather_scatter_view,
+        make_partition_view,
+        tile_load,
+        tile_store,
+    )
+
     return {
+        "make_partition_view": make_partition_view,
+        "make_gather_scatter_view": make_gather_scatter_view,
+        "tile_load": tile_load,
+        "tile_store": tile_store,
         "init_communicator": init_communicator,
         "create_dist_tensor": create_dist_tensor,
         "cleanup_communicator": cleanup_communicator,
