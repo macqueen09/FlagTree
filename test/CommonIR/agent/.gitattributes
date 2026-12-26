@@ -1,0 +1,2 @@
+# Keep the byte digests in compat_cases.json stable across platforms.
+*.json text eol=lf

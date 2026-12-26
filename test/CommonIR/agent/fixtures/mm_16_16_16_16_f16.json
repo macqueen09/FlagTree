@@ -1,0 +1,282 @@
+{
+  "schema": 1,
+  "source_sha256": "db5d299e1c3180a7556247cd0430be57252b4953ecd69b5179b3ee445dc78ef5",
+  "args": [
+    "v0",
+    "v1",
+    "v2"
+  ],
+  "entry": 0,
+  "blocks": [
+    [
+      "v0",
+      "v1",
+      "v2"
+    ]
+  ],
+  "types": {
+    "v0": "!tt.ptr<f16>",
+    "v1": "!tt.ptr<f16>",
+    "v2": "!tt.ptr<f16>",
+    "v3": "i32",
+    "v4": "i64",
+    "v5": "i64",
+    "v6": "tensor<16x16xf32>",
+    "v7": "!tt.ptr<tensor<16x16xf16>>",
+    "v8": "!tt.ptr<tensor<16x16xf16>>",
+    "v9": "!tile.buf<[16, 16], f16, l1>",
+    "v10": "!tile.buf<[16, 16], f16, l1>",
+    "v11": "tensor<16x16xf16>",
+    "v12": "tensor<16x16xf16>",
+    "v13": "tensor<16x16xf32>",
+    "v14": "!tt.ptr<tensor<16x16xf16>>",
+    "v15": "tensor<16x16xf16>"
+  },
+  "ops": [
+    {
+      "name": "arith.constant",
+      "line": 3,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [
+        "v3"
+      ],
+      "attrs": {
+        "value": 0
+      }
+    },
+    {
+      "name": "arith.constant",
+      "line": 4,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [
+        "v4"
+      ],
+      "attrs": {
+        "value": 1
+      }
+    },
+    {
+      "name": "arith.constant",
+      "line": 5,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [
+        "v5"
+      ],
+      "attrs": {
+        "value": 16
+      }
+    },
+    {
+      "name": "arith.constant",
+      "line": 6,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [
+        "v6"
+      ],
+      "attrs": {
+        "value": 0.0
+      }
+    },
+    {
+      "name": "tt.make_tensor_ptr",
+      "line": 7,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v0",
+        "v5",
+        "v5",
+        "v5",
+        "v4",
+        "v3",
+        "v3"
+      ],
+      "outputs": [
+        "v7"
+      ],
+      "attrs": {
+        "order": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "name": "tt.make_tensor_ptr",
+      "line": 8,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v1",
+        "v5",
+        "v5",
+        "v5",
+        "v4",
+        "v3",
+        "v3"
+      ],
+      "outputs": [
+        "v8"
+      ],
+      "attrs": {
+        "order": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "name": "tile.alloc",
+      "line": 9,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [
+        "v9"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tile.alloc",
+      "line": 10,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [
+        "v10"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tile.copy",
+      "line": 11,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v7",
+        "v9"
+      ],
+      "outputs": [],
+      "attrs": {}
+    },
+    {
+      "name": "tile.copy",
+      "line": 12,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v8",
+        "v10"
+      ],
+      "outputs": [],
+      "attrs": {}
+    },
+    {
+      "name": "tile.to_tensor",
+      "line": 13,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v9"
+      ],
+      "outputs": [
+        "v11"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tile.to_tensor",
+      "line": 14,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v10"
+      ],
+      "outputs": [
+        "v12"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tt.dot",
+      "line": 15,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v11",
+        "v12",
+        "v6"
+      ],
+      "outputs": [
+        "v13"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tt.make_tensor_ptr",
+      "line": 16,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v2",
+        "v5",
+        "v5",
+        "v5",
+        "v4",
+        "v3",
+        "v3"
+      ],
+      "outputs": [
+        "v14"
+      ],
+      "attrs": {
+        "order": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "name": "arith.truncf",
+      "line": 17,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v13"
+      ],
+      "outputs": [
+        "v15"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tt.store",
+      "line": 18,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v14",
+        "v15"
+      ],
+      "outputs": [],
+      "attrs": {}
+    },
+    {
+      "name": "tt.return",
+      "line": 19,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [],
+      "attrs": {}
+    }
+  ]
+}

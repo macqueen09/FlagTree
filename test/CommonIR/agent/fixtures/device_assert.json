@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "source_sha256": "f6470ef8900ff25d114972834ad611967c015f628b66f1831821c12365ae2ea5",
+  "args": [
+    "v0"
+  ],
+  "entry": 0,
+  "blocks": [
+    [
+      "v0"
+    ]
+  ],
+  "types": {
+    "v0": "!tt.ptr<i32>",
+    "v1": "i32",
+    "v2": "i32",
+    "v3": "i1"
+  },
+  "ops": [
+    {
+      "name": "arith.constant",
+      "line": 3,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [
+        "v1"
+      ],
+      "attrs": {
+        "value": 0
+      }
+    },
+    {
+      "name": "tt.load",
+      "line": 4,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v0"
+      ],
+      "outputs": [
+        "v2"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "arith.cmpi",
+      "line": 5,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v2",
+        "v1"
+      ],
+      "outputs": [
+        "v3"
+      ],
+      "attrs": {
+        "predicate": "ne"
+      }
+    },
+    {
+      "name": "tt.assert",
+      "line": 6,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v3"
+      ],
+      "outputs": [],
+      "attrs": {
+        "message": "test assertion"
+      }
+    },
+    {
+      "name": "tt.return",
+      "line": 7,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [],
+      "attrs": {}
+    }
+  ]
+}

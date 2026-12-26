@@ -1,0 +1,289 @@
+{
+  "schema": 1,
+  "source_sha256": "a8d23274388fa89cdab2926148c7179c4533a08e5b7ceb0ea788f772e814d338",
+  "args": [
+    "v0",
+    "v1",
+    "v2",
+    "v3"
+  ],
+  "entry": 0,
+  "blocks": [
+    [
+      "v0",
+      "v1",
+      "v2",
+      "v3"
+    ],
+    [
+      "v8",
+      "v9",
+      "v10"
+    ],
+    [
+      "v12",
+      "v13",
+      "v14"
+    ]
+  ],
+  "types": {
+    "v0": "!tt.ptr<f32>",
+    "v1": "!tt.ptr<i32>",
+    "v2": "!tt.ptr<f32>",
+    "v3": "!tt.ptr<f32>",
+    "v4": "i32",
+    "v5": "i32",
+    "v6": "f32",
+    "v7": "i32",
+    "v8": "f32",
+    "v9": "i32",
+    "v10": "i32",
+    "v11": "i1",
+    "v12": "f32",
+    "v13": "i32",
+    "v14": "i32",
+    "v15": "!tt.ptr<f32>",
+    "v16": "f32",
+    "v17": "f32",
+    "v18": "!tt.ptr<f32>",
+    "v19": "i32",
+    "v20": "i32",
+    "v21": "f32",
+    "v22": "i32",
+    "v23": "i32"
+  },
+  "ops": [
+    {
+      "name": "arith.constant",
+      "line": 3,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [
+        "v4"
+      ],
+      "attrs": {
+        "value": 1
+      }
+    },
+    {
+      "name": "arith.constant",
+      "line": 4,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [
+        "v5"
+      ],
+      "attrs": {
+        "value": 0
+      }
+    },
+    {
+      "name": "arith.constant",
+      "line": 5,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [
+        "v6"
+      ],
+      "attrs": {
+        "value": 0.0
+      }
+    },
+    {
+      "name": "tt.load",
+      "line": 6,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v1"
+      ],
+      "outputs": [
+        "v7"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "arith.cmpi",
+      "line": 8,
+      "block": 1,
+      "regions": [],
+      "inputs": [
+        "v9",
+        "v5"
+      ],
+      "outputs": [
+        "v11"
+      ],
+      "attrs": {
+        "predicate": "sgt"
+      }
+    },
+    {
+      "name": "scf.condition",
+      "line": 9,
+      "block": 1,
+      "regions": [],
+      "inputs": [
+        "v11",
+        "v8",
+        "v9",
+        "v10"
+      ],
+      "outputs": [],
+      "attrs": {}
+    },
+    {
+      "name": "tt.addptr",
+      "line": 12,
+      "block": 2,
+      "regions": [],
+      "inputs": [
+        "v0",
+        "v14"
+      ],
+      "outputs": [
+        "v15"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tt.load",
+      "line": 13,
+      "block": 2,
+      "regions": [],
+      "inputs": [
+        "v15"
+      ],
+      "outputs": [
+        "v16"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "arith.addf",
+      "line": 14,
+      "block": 2,
+      "regions": [],
+      "inputs": [
+        "v12",
+        "v16"
+      ],
+      "outputs": [
+        "v17"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tt.addptr",
+      "line": 15,
+      "block": 2,
+      "regions": [],
+      "inputs": [
+        "v2",
+        "v14"
+      ],
+      "outputs": [
+        "v18"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tt.store",
+      "line": 16,
+      "block": 2,
+      "regions": [],
+      "inputs": [
+        "v18",
+        "v17"
+      ],
+      "outputs": [],
+      "attrs": {}
+    },
+    {
+      "name": "arith.shrsi",
+      "line": 17,
+      "block": 2,
+      "regions": [],
+      "inputs": [
+        "v13",
+        "v4"
+      ],
+      "outputs": [
+        "v19"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "arith.addi",
+      "line": 18,
+      "block": 2,
+      "regions": [],
+      "inputs": [
+        "v14",
+        "v4"
+      ],
+      "outputs": [
+        "v20"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "scf.yield",
+      "line": 19,
+      "block": 2,
+      "regions": [],
+      "inputs": [
+        "v17",
+        "v19",
+        "v20"
+      ],
+      "outputs": [],
+      "attrs": {}
+    },
+    {
+      "name": "scf.while",
+      "line": 7,
+      "block": 0,
+      "regions": [
+        1,
+        2
+      ],
+      "inputs": [
+        "v6",
+        "v7",
+        "v5"
+      ],
+      "outputs": [
+        "v21",
+        "v22",
+        "v23"
+      ],
+      "attrs": {}
+    },
+    {
+      "name": "tt.store",
+      "line": 21,
+      "block": 0,
+      "regions": [],
+      "inputs": [
+        "v3",
+        "v21"
+      ],
+      "outputs": [],
+      "attrs": {}
+    },
+    {
+      "name": "tt.return",
+      "line": 22,
+      "block": 0,
+      "regions": [],
+      "inputs": [],
+      "outputs": [],
+      "attrs": {}
+    }
+  ],
+  "inouts": 0
+}

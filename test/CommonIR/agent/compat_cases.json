@@ -1,0 +1,369 @@
+{
+  "add_1024_128_0": {
+    "blocks": 8,
+    "checked": false,
+    "file": "fixtures/add_1024_128_0.json",
+    "sha256": "ac36e5cdfa8300d0443f5aea5863ac3a56334eb9fc2bcd1622a219ab05aeb665",
+    "shapes": [
+      [
+        1024
+      ],
+      [
+        1024
+      ],
+      [
+        1024
+      ]
+    ]
+  },
+  "add_127_128_0": {
+    "blocks": 1,
+    "checked": false,
+    "file": "fixtures/add_127_128_0.json",
+    "sha256": "971712d602d7b7e76006930f1ee17876241f0e28a68172c237b0389a2e60f951",
+    "shapes": [
+      [
+        127
+      ],
+      [
+        127
+      ],
+      [
+        127
+      ]
+    ]
+  },
+  "add_128_128_0": {
+    "blocks": 1,
+    "checked": false,
+    "file": "fixtures/add_128_128_0.json",
+    "sha256": "ac36e5cdfa8300d0443f5aea5863ac3a56334eb9fc2bcd1622a219ab05aeb665",
+    "shapes": [
+      [
+        128
+      ],
+      [
+        128
+      ],
+      [
+        128
+      ]
+    ]
+  },
+  "add_128_128_8": {
+    "blocks": 1,
+    "checked": false,
+    "file": "fixtures/add_128_128_8.json",
+    "sha256": "c6371bea830fee968ca03e3b7bfaf70149f3d332fa3722270bee876067fb0048",
+    "shapes": [
+      [
+        136
+      ],
+      [
+        128
+      ],
+      [
+        128
+      ]
+    ]
+  },
+  "add_128_64_0": {
+    "blocks": 2,
+    "checked": false,
+    "file": "fixtures/add_128_64_0.json",
+    "sha256": "6701a03614278cd8b448fdcc1ec7dbf05bf0d92640fd78cd9c21a7840653c151",
+    "shapes": [
+      [
+        128
+      ],
+      [
+        128
+      ],
+      [
+        128
+      ]
+    ]
+  },
+  "add_129_128_0": {
+    "blocks": 2,
+    "checked": false,
+    "file": "fixtures/add_129_128_0.json",
+    "sha256": "34dbadda9afd6c9a5ce6e923bc17529429f1d3b59c97be14f38bc49f5a2eef6d",
+    "shapes": [
+      [
+        129
+      ],
+      [
+        129
+      ],
+      [
+        129
+      ]
+    ]
+  },
+  "add_1_128_0": {
+    "blocks": 1,
+    "checked": false,
+    "file": "fixtures/add_1_128_0.json",
+    "sha256": "6bcb11641440e71d621bbf9a0016c0cf61a0f01d7f0fe471518aba81f8a519cb",
+    "shapes": [
+      [
+        1
+      ],
+      [
+        1
+      ],
+      [
+        1
+      ]
+    ]
+  },
+  "add_513_128_0": {
+    "blocks": 5,
+    "checked": false,
+    "file": "fixtures/add_513_128_0.json",
+    "sha256": "ae3896d8649a5ebc959476cfb795f0f114aa96639617bff20de78f818d9680f4",
+    "shapes": [
+      [
+        513
+      ],
+      [
+        513
+      ],
+      [
+        513
+      ]
+    ]
+  },
+  "gather": {
+    "blocks": 1,
+    "checked": false,
+    "file": "fixtures/gather.json",
+    "sha256": "26adca5cb9162e269df078c65d82667d5e902e172299b69d1684913cbc507d69",
+    "shapes": [
+      [
+        21
+      ],
+      [
+        32
+      ],
+      [
+        32
+      ]
+    ]
+  },
+  "mm_16_16_16_16_f16": {
+    "blocks": 1,
+    "checked": false,
+    "file": "fixtures/mm_16_16_16_16_f16.json",
+    "sha256": "4b311f705d414dfa0feb1d86b412d9ab1efaf7b1f8a79930b585a41bf4698369",
+    "shapes": [
+      [
+        16,
+        16
+      ],
+      [
+        16,
+        16
+      ],
+      [
+        16,
+        16
+      ]
+    ]
+  },
+  "mm_16_16_16_16_f32": {
+    "blocks": 1,
+    "checked": false,
+    "file": "fixtures/mm_16_16_16_16_f32.json",
+    "sha256": "ed380ac92257db1a7c2026d4bc4de6079c9a6cc3f30ae934bcf90be663fefcfb",
+    "shapes": [
+      [
+        16,
+        16
+      ],
+      [
+        16,
+        16
+      ],
+      [
+        16,
+        16
+      ]
+    ]
+  },
+  "mm_16_32_32_16_f16": {
+    "blocks": 1,
+    "checked": false,
+    "file": "fixtures/mm_16_32_32_16_f16.json",
+    "sha256": "1ceed8d8af15fae1dd1227215bf7527a462dc4286a1808ec6557ac0e8b778aea",
+    "shapes": [
+      [
+        16,
+        32
+      ],
+      [
+        32,
+        32
+      ],
+      [
+        16,
+        32
+      ]
+    ]
+  },
+  "mul_128_128_0": {
+    "blocks": 1,
+    "checked": false,
+    "file": "fixtures/mul_128_128_0.json",
+    "sha256": "aef76619f9339b4fdee934fba2cd597329671d9e5b611d7eb181ebe3c55048fc",
+    "shapes": [
+      [
+        128
+      ],
+      [
+        128
+      ],
+      [
+        128
+      ]
+    ]
+  },
+  "ordered": {
+    "blocks": 1,
+    "checked": false,
+    "file": "fixtures/ordered.json",
+    "sha256": "44208997a8c01a4bd042fd2e8b6574d19cc17b31a1a183109f39803a0b4272d7",
+    "shapes": [
+      [
+        32
+      ],
+      [
+        32
+      ]
+    ]
+  },
+  "persistent": {
+    "blocks": 1,
+    "checked": false,
+    "file": "fixtures/persistent.json",
+    "sha256": "dec462dd9f87292da37f4409b25e43b555ec63e5f7a920061f1b9d399ea5472c",
+    "shapes": [
+      [
+        65
+      ]
+    ]
+  },
+  "predicated": {
+    "blocks": 1,
+    "checked": false,
+    "file": "fixtures/predicated.json",
+    "sha256": "d76af596c0b47d5a11339ed77936e9fe985feaae4587e1f5b8059366f3c694c9",
+    "shapes": [
+      [
+        64
+      ],
+      [
+        64
+      ]
+    ]
+  },
+  "scatter": {
+    "blocks": 1,
+    "checked": false,
+    "file": "fixtures/scatter.json",
+    "sha256": "4327a24aea1631f4726d4fd7a19a1414fc20c9497591a38847f018c4215103e5",
+    "shapes": [
+      [
+        32
+      ],
+      [
+        32
+      ],
+      [
+        21
+      ]
+    ]
+  },
+  "sub_128_128_0": {
+    "blocks": 1,
+    "checked": false,
+    "file": "fixtures/sub_128_128_0.json",
+    "sha256": "c8bf0fdc7f58033676d3801ec99d298d93c88a61f2a67d427cebb27d5ce72775",
+    "shapes": [
+      [
+        128
+      ],
+      [
+        128
+      ],
+      [
+        128
+      ]
+    ]
+  },
+  "sum_1_16": {
+    "blocks": 1,
+    "checked": false,
+    "file": "fixtures/sum_1_16.json",
+    "sha256": "1dc24477ce7b6cb4c84194bb73683dff0782f627ec681032fdddb76015b8b00e",
+    "shapes": [
+      [
+        1,
+        16
+      ],
+      [
+        1
+      ]
+    ]
+  },
+  "sum_8_128": {
+    "blocks": 8,
+    "checked": false,
+    "file": "fixtures/sum_8_128.json",
+    "sha256": "773e347783dd831dd421c7c18abffe50a86390985c5c9760b50b26042e2e29f1",
+    "shapes": [
+      [
+        8,
+        128
+      ],
+      [
+        8
+      ]
+    ]
+  },
+  "ub_stitch": {
+    "blocks": 1,
+    "checked": false,
+    "file": "fixtures/ub_stitch.json",
+    "sha256": "ff57047184526b9bc93e77ab1650c973ca4a66284b53583962909bba180d1949",
+    "shapes": [
+      [
+        16
+      ],
+      [
+        16
+      ],
+      [
+        32
+      ]
+    ]
+  },
+  "view_128_128": {
+    "blocks": 1,
+    "checked": false,
+    "file": "fixtures/view_128_128.json",
+    "sha256": "2fa089da54f7dcff53aeebb8132db259683abc362ce9f3d9d7149cd838f01f44",
+    "shapes": [
+      [
+        128
+      ],
+      [
+        128
+      ],
+      [
+        128
+      ]
+    ]
+  }
+}
