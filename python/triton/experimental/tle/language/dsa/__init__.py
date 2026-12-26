@@ -3,6 +3,11 @@
 from .core import (
     alloc,
     copy,
+    masked_copy,
+    load,
+    store,
+    partition_view,
+    stride_view,
     pipeline,
     parallel,
     to_tensor,
@@ -32,10 +37,19 @@ from .core import (
 )
 
 from . import ascend
+from .numerics import fma32, sort_pairs, umulhi32
 
 __all__ = [
     "alloc",
     "copy",
+    "masked_copy",
+    "load",
+    "store",
+    "partition_view",
+    "stride_view",
+    "umulhi32",
+    "fma32",
+    "sort_pairs",
     "pipeline",
     "parallel",
     "to_tensor",

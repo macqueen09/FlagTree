@@ -119,7 +119,136 @@ def copy(src, dst, shape, inter_no_alias=False, _semantic=None):
 
     shape = _unwrap_if_constexpr(shape)
     inter_no_alias = _unwrap_if_constexpr(inter_no_alias)
+    if getattr(_semantic.builder.options, "tle_stage_memory", False):
+        if _bounded_copy(src, dst, shape, _semantic):
+            return
     tle_semantic.copy(src, dst, shape, inter_no_alias, _semantic.builder)
+
+
+def _bounded_copy(src, dst, shape, semantic):
+    """Protect a GM/UB tail when the 3.5 tile.copy binding drops extents.
+
+    Full tiles retain their DMA operation. Inactive lanes of a partial read
+    are zero padded. A partial write leaves inactive GM lanes untouched.
+    """
+    if isinstance(src, buffer) == isinstance(dst, buffer):
+        return False
+    tile, ptr = (src, dst) if isinstance(src, buffer) else (dst, src)
+    from .ascend import UB
+    if tile.space != UB:
+        return False
+    extents = [_unwrap_if_constexpr(n) for n in shape]
+    sizes = list(tl._unwrap_shape(tile.shape))
+    if len(sizes) != len(extents):
+        raise ValueError("copy extent rank does not match the UB tile")
+    if all(type(n) is int and n == size for n, size in zip(extents, sizes)):
+        return False
+    geometry = getattr(ptr, "_tle_geometry", None)
+    if geometry is not None:
+        if list(ptr.type.element_ty.shape) != sizes:
+            raise ValueError("partial copy requires matching block and UB shapes")
+        base, lengths, strides, offsets = geometry
+        lanes = base
+    elif not isinstance(ptr, tensor) or not ptr.type.is_block() or list(tl._unwrap_shape(ptr.shape)) != sizes:
+        raise ValueError("a partial GM copy requires lane pointers or a traceable block pointer")
+    mask = None
+    for axis, (n, width) in enumerate(zip(extents, sizes)):
+        if type(n) is int:
+            if n < 0 or n > width:
+                raise ValueError("copy exceeds the UB tile")
+            if n == width and geometry is None:
+                continue
+        elif not isinstance(n, tensor) or n.type.is_block() or not n.dtype.is_int():
+            raise TypeError("copy extent must be a scalar integer")
+        index = tl.arange(0, width, _semantic=semantic)
+        if len(sizes) > 1:
+            dimensions = [1] * len(sizes)
+            dimensions[axis] = width
+            index = tl.reshape(index, dimensions, _semantic=semantic)
+        valid = index.__lt__(n, _semantic=semantic)
+        if geometry is not None:
+            # A descriptor boundary and the requested copy extent are two
+            # independent predicates. Check both before any access to GM.
+            start = semantic.cast(offsets[axis], tl.int64)
+            pos = start.__add__(index, _semantic=semantic)
+            valid = semantic.and_(valid, pos.__ge__(0, _semantic=semantic))
+            valid = semantic.and_(valid, semantic.less_than(pos, lengths[axis]))
+            lanes = lanes.__add__(pos.__mul__(strides[axis], _semantic=semantic), _semantic=semantic)
+        mask = valid if mask is None else mask.__and__(valid, _semantic=semantic)
+    if geometry is not None:
+        if isinstance(src, buffer):
+            dst = lanes
+        else:
+            src = lanes
+    masked_copy(src, dst, mask, _semantic=semantic)
+    return True
+
+
+@builtin
+def masked_copy(src, dst, mask, other=None, _semantic=None):
+    """Copy GM pointer lanes to/from a buffer with an explicit predicate.
+
+    Masked-out reads use other (zero by default). Masked-out writes are suppressed. Keep
+    the mask in TTIR even when the tile.copy binding has no extent operands.
+    """
+    if not isinstance(mask, tl.tensor) or mask.dtype != tl.int1:
+        raise TypeError("masked_copy requires a boolean lane mask")
+    other = _unwrap_if_constexpr(other)
+    if isinstance(dst, buffer) and not isinstance(src, buffer):
+        values = tl.load(src, mask=mask, other=0 if other is None else other, _semantic=_semantic)
+        if values.dtype != dst.dtype:
+            raise TypeError("masked_copy requires matching element types")
+        to_buffer(values, bind_buffer=dst, _semantic=_semantic)
+    elif isinstance(src, buffer) and not isinstance(dst, buffer):
+        if other is not None:
+            raise ValueError("other is only meaningful for a masked read")
+        values = to_tensor(src, writable=False, _semantic=_semantic)
+        if dst.dtype.element_ty != values.dtype:
+            raise TypeError("masked_copy requires matching element types")
+        tl.store(dst, values, mask=mask, _semantic=_semantic)
+    else:
+        raise TypeError("masked_copy expects exactly one tile buffer")
+
+
+def _stage(value, semantic):
+    """Give ranked data an explicit UB lifetime. Scalars and pointer SSA stay in TTIR."""
+    if not isinstance(value, tensor) or not value.type.is_block() or value.dtype.is_ptr():
+        return value
+    # MLIR i1 is a predicate. Never reinterpret a packed predicate as a byte allocation.
+    if value.dtype == tl.int1:
+        return value
+    from .ascend import UB
+    buf = tle_semantic.to_buffer(value, UB, None, semantic.builder)
+    return tle_semantic.to_tensor(buf, False, semantic.builder)
+
+
+@builtin
+def load(pointer, mask=None, other=None, boundary_check=(), padding_option="", cache_modifier="", eviction_policy="",
+         volatile=False, care_padding=True, _semantic=None):
+    """Read a global tile through an explicit UB value, preserving the original TT load attributes."""
+    value = tl.load(pointer, mask=mask, other=other, boundary_check=boundary_check, padding_option=padding_option,
+                    cache_modifier=cache_modifier, eviction_policy=eviction_policy, volatile=volatile,
+                    care_padding=care_padding, _semantic=_semantic)
+    return _stage(value, _semantic)
+
+
+@builtin
+def store(pointer, value, mask=None, boundary_check=(), cache_modifier="", eviction_policy="", _semantic=None):
+    """Stage a ranked value before a GM store. The mask applies to the GM write only."""
+    return tl.store(pointer, _stage(value, _semantic), mask=mask, boundary_check=boundary_check,
+                    cache_modifier=cache_modifier, eviction_policy=eviction_policy, _semantic=_semantic)
+
+
+@builtin
+def partition_view(base, shape, strides, offsets, block_shape, order, _semantic=None):
+    """Describe a strided GM partition with the standard Triton block pointer ABI."""
+    return tl.make_block_ptr(base, shape, strides, offsets, block_shape, order, _semantic=_semantic)
+
+
+@builtin
+def stride_view(src, offsets, sizes, strides, _semantic=None):
+    """Create a storage-preserving tile view; strides and offsets count elements."""
+    return subview(src, offsets, sizes, strides, _semantic=_semantic)
 
 
 @builtin
@@ -255,6 +384,25 @@ def insert_slice(ful: tensor, sub: tensor, offsets: List[tensor], sizes: List[in
 
 
 @builtin
+def extract_tile(ful, index, tile_shape, _semantic=None, _generator=None) -> tensor:
+    """Select a complete tile by tile coordinates, distinct from element offsets."""
+    if not len(index) == len(ful.shape) == len(tile_shape):
+        raise ValueError("tile rank must match the input rank")
+    offsets = []
+    sizes = []
+    for axis, (idx, size) in enumerate(zip(index, tile_shape)):
+        pos = _unwrap_if_constexpr(idx)
+        width = _unwrap_if_constexpr(size)
+        if type(width) is not int or width < 1 or type(pos) is not int or pos < 0:
+            raise ValueError("extract_tile requires constant non-negative indices and positive sizes")
+        if (pos + 1) * width > _unwrap_if_constexpr(ful.shape[axis]):
+            raise ValueError("tile exceeds source extent")
+        offsets.append(constexpr(pos * width))
+        sizes.append(constexpr(width))
+    return extract_slice(ful, offsets, sizes, [constexpr(1)] * len(sizes), _semantic=_semantic)
+
+
+@builtin
 def extract_slice(ful, offsets, sizes, strides, _semantic=None, _generator=None) -> tensor:
     """
     Extract a tensor from another tensor as specified by the operation’s offsets, sizes and strides arguments.
@@ -342,22 +490,41 @@ def tile_to_tensor(memref: buffer, writable: bool = True, target_shape=None, _se
     return tle_semantic.tile_to_tensor(memref, writable, _semantic.builder, target_shape=target_shape)
 
 
+def _pipe_id(pipe):
+    # FLIR CommonIRAttrDefs.td and the Ascend extension assign DIFFERENT
+    # ordinals to the same names. A raw integer always names the FLIR ABI.
+    names = ("PIPE_M", "PIPE_V", "PIPE_MTE1", "PIPE_MTE2", "PIPE_MTE3", "PIPE_FIX", "PIPE_S")
+    pipe = _unwrap_if_constexpr(pipe)
+    if getattr(pipe, "name", None) in names:
+        return names.index(pipe.name)
+    if type(pipe) is not int or not 0 <= pipe < len(names):
+        raise ValueError(f"unsupported CommonIR pipe {pipe!r}")
+    return pipe
+
+
+def _event_id(event):
+    event = _unwrap_if_constexpr(event)
+    if type(event) is not int or not 0 <= event <= 5:
+        raise ValueError("CommonIR event ID must be an integer in [0, 5]")
+    return event
+
+
 @builtin
 def tile_set_flag(producer_pipe, consumer_pipe, event_id, _semantic=None, _generator=None):
     """Set a cross-engine synchronization flag (CommonIR tile.set_flag)."""
-    tle_semantic.set_flag(producer_pipe, consumer_pipe, event_id, _semantic.builder)
+    tle_semantic.set_flag(_pipe_id(producer_pipe), _pipe_id(consumer_pipe), _event_id(event_id), _semantic.builder)
 
 
 @builtin
 def tile_wait_flag(producer_pipe, consumer_pipe, event_id, _semantic=None, _generator=None):
     """Wait for a cross-engine synchronization flag (CommonIR tile.wait_flag)."""
-    tle_semantic.wait_flag(producer_pipe, consumer_pipe, event_id, _semantic.builder)
+    tle_semantic.wait_flag(_pipe_id(producer_pipe), _pipe_id(consumer_pipe), _event_id(event_id), _semantic.builder)
 
 
 @builtin
 def tile_pipe_barrier(pipe, _semantic=None, _generator=None):
     """Insert an intra-engine pipeline barrier (CommonIR tile.pipe_barrier)."""
-    tle_semantic.pipe_barrier(pipe, _semantic.builder)
+    tle_semantic.pipe_barrier(_pipe_id(pipe), _semantic.builder)
 
 
 @builtin

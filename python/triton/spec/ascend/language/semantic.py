@@ -410,6 +410,20 @@ class TritonSemantic(Generic[TensorTy]):
 ##############
 
     def bitwise_op_type_checking_impl(self, input: TensorTy, other: TensorTy) -> Tuple[TensorTy, TensorTy]:
+        if getattr(self.builder.options, "tle_agent_intrinsics", False):
+            # A literal sign-bit mask is an exact bit pattern, even when
+            # its unsigned spelling is outside the signed scalar domain.
+            # This conversion does not apply to arithmetic or comparisons.
+            def bit_pattern(value, operand):
+                if type(value) is int and isinstance(operand, tl.tensor):
+                    ty = operand.type.scalar
+                    if ty.is_int() and ty.is_int_signed() and ty.primitive_bitwidth > 1:
+                        width = ty.primitive_bitwidth
+                        if 1 << (width - 1) <= value < 1 << width:
+                            return value - (1 << width)
+                return value
+
+            input, other = bit_pattern(input, other), bit_pattern(other, input)
         input, other = self.binary_op_type_checking_impl(input, other)
         input_sca_ty = input.type.scalar
         other_sca_ty = other.type.scalar
@@ -1394,6 +1408,20 @@ class TritonSemantic(Generic[TensorTy]):
                     f"atomic_cas does not support {str(element_ty)}. "
                     "All support dtypes are int8, uint8, int16, uint16, int32, uint32, int64, uint64, fp8e4m3, fp8e5m2, float16, bfloat16, float32."
                 )
+        if getattr(self.builder.options, "tle_agent_intrinsics", False):
+            # Normalize scalar sentinels such as -1 for a vector of i64
+            # pointers. The compare and replacement must both match the
+            # per-lane type and shape required by tt.atomic_cas.
+            if ptr.type.is_const() or ptr.type.element_ty.is_const():
+                raise ValueError("Cannot exchange through a constant pointer")
+            if ptr.type.is_block():
+                shape = ptr.type.get_block_shapes()
+                cmp = self.broadcast_impl_shape(cmp, shape)
+                val = self.broadcast_impl_shape(val, shape)
+            elif cmp.type.is_block() or val.type.is_block():
+                raise ValueError("A scalar atomic_cas pointer expects scalar operands")
+            cmp = self.cast(cmp, element_ty)
+            val = self.cast(val, element_ty)
         return self.tensor(self.builder.create_atomic_cas(ptr.handle, cmp.handle, val.handle, sem, scope), val.type)
 
     def atom_red_typechecking_impl(self, ptr: TensorTy, val: TensorTy, mask: TensorTy,
@@ -1464,6 +1492,16 @@ class TritonSemantic(Generic[TensorTy]):
 
     def atomic_add(self, ptr: TensorTy, val: TensorTy, mask: TensorTy, sem: str, scope: str) -> TensorTy:
         ptr, val, mask = self.atom_red_typechecking_impl(ptr, val, mask, 'add')
+        if (getattr(self.builder.options, "tle_agent_intrinsics", False) and ptr.dtype.address_space == 3
+                and sem == "relaxed" and scope == "cta" and val.dtype == tl.int32):
+            # The Ascend 3.5 verifier rebuilds an atomic pointer with the
+            # default address space. Retain AS3 and the side effect as a
+            # private intrinsic until the Agent importer resolves its UB
+            # allocation. This symbol must never reach a device linker.
+            handle = self.builder.create_extern_elementwise("", "", "__tle_agent_local_add_relaxed_i32",
+                                                            [ptr.handle, val.handle, mask.handle],
+                                                            val.type.to_ir(self.builder), False)
+            return self.tensor(handle, val.type)
         sem = self._str_to_sem(sem)
         scope = self._str_to_scope(scope)
         sca_ty = val.type.scalar
@@ -1550,6 +1588,12 @@ class TritonSemantic(Generic[TensorTy]):
         if input_precision is None:
             input_precision = self.builder.options.default_dot_input_precision
 
+        if (getattr(self.builder.options, "tle_agent_intrinsics", False)
+                and input_precision.lower() in ("tf32x3", "tf32")):
+            # AIV has no TF32 mode. Keep FP32 operands at their full
+            # precision and expose the effective mode in tt.dot.
+            warnings.warn(f"Ascend Agent IR: using IEEE inputs for dot({input_precision})", stacklevel=2)
+            input_precision = "ieee"
         input_precision = self._str_to_dot_input_precision(input_precision)
 
         lhs_rank = len(lhs.shape)
@@ -1590,7 +1634,12 @@ class TritonSemantic(Generic[TensorTy]):
             acc_handle = self.builder.create_splat(ret_ty.to_ir(self.builder), _0)
         else:
             acc_handle = acc.handle
-            assert acc.type.shape == ret_ty.shape and acc.type.element_ty == out_dtype
+            expected = out_dtype
+            if getattr(self.builder.options, "tle_agent_intrinsics", False) and lhs.type.scalar == tl.int8:
+                # Integer dot always returns i32 even when the frontend
+                # leaves the optional floating out_dtype at its default.
+                expected = ret_scalar_ty
+            assert acc.type.shape == ret_ty.shape and acc.type.element_ty == expected
 
         if (input_precision == getattr(ir.INPUT_PRECISION, "HF32")):
             if (not lhs.dtype.is_fp32() or not rhs.dtype.is_fp32() or not ret_scalar_ty.is_fp32()):
@@ -1790,7 +1839,11 @@ class TritonSemantic(Generic[TensorTy]):
 
     def gather(self, src: TensorTy, index: TensorTy, axis: int) -> TensorTy:
         assert index.dtype.is_int(), "index must be an integer tensor"
-        if not (src.dtype.is_floating() or src.dtype.is_int8()):
+        # Only the Agent schedule bypasses the native gather instruction.
+        # Keep integer operands in their original widths (including i64).
+        agent_integer = (getattr(self.builder.options, "tle_agent_intrinsics", False) and src.dtype.is_int()
+                         and src.dtype.primitive_bitwidth in (8, 16, 32, 64))
+        if not (src.dtype.is_floating() or src.dtype.is_int8() or agent_integer):
             raise ValueError(f"Expected dtype fp16/fp32/bf16/f8E5M2/f8E4M3FN/int8, but got {src.dtype}")
 
         rank = len(src.type.shape)
@@ -1890,7 +1943,10 @@ class TritonSemantic(Generic[TensorTy]):
         return self.tensor(self.builder.create_print(prefix, hex, new_args, is_signed), tl.void)
 
     def device_assert(self, cond: TensorTy, msg: str, mask: Optional[TensorTy]) -> TensorTy:
-        if not self.builder.options.debug:
+        # The opt-in Agent launcher can report a failed assertion and
+        # restore caller-visible outputs. Preserve its assertion-only kernels
+        # even when the normal Ascend compiler is built without debug IR.
+        if not self.builder.options.debug and not getattr(self.builder.options, "tle_agent_intrinsics", False):
             return
         if mask is not None:
             cond = self.or_(cond, self.not_(mask))
@@ -1966,14 +2022,27 @@ class TritonSemantic(Generic[TensorTy]):
         #   `pointer_type<blocked<shape, element_type>>` in Python
         #   `tt.ptr<tensor<shape, element_type>>` in MLIR
         handle = self.builder.create_make_block_ptr(base.handle, shape, strides, offsets, block_shape, order)
-        return self.tensor(handle, tl.pointer_type(tl.block_type(base.type.element_ty, block_shape)))
+        ptr = self.tensor(handle, tl.pointer_type(tl.block_type(base.type.element_ty, block_shape)))
+        if getattr(self.builder.options, "tle_stage_memory", False):
+            # A 3.5 tile.copy cannot encode a runtime extent. Preserve the
+            # descriptor only on this SSA value, never across unknown phis.
+            ptr._tle_geometry = (base, tuple(self.tensor(v, tl.int64)
+                                             for v in shape), tuple(self.tensor(v, tl.int64) for v in strides),
+                                 tuple(self.tensor(v, tl.int32) for v in offsets))
+        return ptr
 
     def advance(self, base: TensorTy, offsets) -> TensorTy:
         # Convert dynamic offsets to IR values
         offsets = self._convert_to_ir_values(offsets, require_i64=False)
 
         # Advanced block pointer type is the same as before
-        return self.tensor(self.builder.create_advance(base.handle, offsets), base.type)
+        ptr = self.tensor(self.builder.create_advance(base.handle, offsets), base.type)
+        if hasattr(base, "_tle_geometry"):
+            raw, shape, strides, previous = base._tle_geometry
+            current = tuple(
+                self.add(x, self.tensor(y, tl.int32), sanitize_overflow=False) for x, y in zip(previous, offsets))
+            ptr._tle_geometry = (raw, shape, strides, current)
+        return ptr
 
     def make_tensor_descriptor(self, base: TensorTy, shape: List[TensorTy], strides: List[TensorTy],
                                block_shape: List[tl.constexpr], padding_option: str = "zero") -> tl.tensor_descriptor:
