@@ -1,6 +1,27 @@
-"""Portable 32-bit limb arithmetic for Ascend TLE kernels."""
+"""Portable numerical operations for Ascend TLE kernels."""
 import triton
 import triton.language as tl
+
+
+@tl.core.builtin
+def _in_range_histogram(input, num_bins, _semantic=None):
+    return _semantic.histogram(input, tl.core._unwrap_if_constexpr(num_bins), None)
+
+
+@triton.jit
+def checked_histogram(input, num_bins: tl.constexpr, mask=None):
+    """Keep excluded samples out of bin zero on the native Ascend route."""
+    valid = (input >= 0) & (input < num_bins)
+    if mask is not None:
+        enabled = tl.core.to_tensor(mask)
+        tl.static_assert(enabled.dtype == tl.int1, "Mask must have boolean scalar type")
+        valid = valid & enabled
+    # Native kernels may count arbitrary out-of-range or masked lanes. Feed
+    # only valid indices, then remove exactly the zeroes we introduced.
+    clean = tl.where(valid, input, 0).to(input.dtype)
+    counts = _in_range_histogram(clean, num_bins)
+    excluded = tl.sum((~valid).to(tl.int32), axis=0)
+    return counts - tl.where(tl.arange(0, num_bins) == 0, excluded, 0)
 
 
 @triton.jit

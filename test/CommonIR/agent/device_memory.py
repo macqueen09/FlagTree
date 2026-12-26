@@ -111,10 +111,13 @@ def _corner(x, z, rows, cols, M: tl.constexpr, N: tl.constexpr):
 
 
 @triton.jit
-def _short_histogram(x, z, B: tl.constexpr, BINS: tl.constexpr):
+def _short_histogram(x, z, B: tl.constexpr, BINS: tl.constexpr, MASKED: tl.constexpr):
     lane = tl.arange(0, B)
     data = tle.dsa.load(x + lane).to(tl.int32)
-    counts = tl.histogram(data, BINS, mask=lane != 2)
+    if MASKED:
+        counts = tl.histogram(data, BINS, mask=lane != 2)
+    else:
+        counts = tl.histogram(data, BINS)
     tle.dsa.store(z + tl.arange(0, BINS), counts.to(tl.float32))
 
 
@@ -161,8 +164,10 @@ def _reference(name, items, grid):
         others[0][:32].zero_()
         others[0][:19].copy_(x[:19])
         others[0][32:51].copy_(x[:19])
-    elif name == "short_histogram":
-        valid = (x >= 0) & (x < 64) & (torch.arange(x.numel()) != 2)
+    elif name in ("short_histogram", "plain_histogram"):
+        valid = (x >= 0) & (x < 64)
+        if name == "short_histogram":
+            valid &= torch.arange(x.numel()) != 2
         others[0].copy_(torch.bincount(x[valid].long(), minlength=64))
     elif name == "guarded_export":
         others[0][:32] = x[:32] + 4.0
@@ -198,7 +203,8 @@ CASES = {
     "ranked": (_ranked_copy, 1, dict(M=8, N=16), (128, 128)),
     "blocked": (_blocked_copy, 1, dict(M=8, N=16), (128, 128)),
     "tail": (_tail, 1, dict(B=32), (32, 64)),
-    "short_histogram": (_short_histogram, 1, dict(B=8, BINS=64), (8, 64)),
+    "short_histogram": (_short_histogram, 1, dict(B=8, BINS=64, MASKED=True), (8, 64)),
+    "plain_histogram": (_short_histogram, 1, dict(B=8, BINS=64, MASKED=False), (8, 64)),
     "guarded_export": (_guarded_export, 3, dict(B=32), (96, 96)),
     "tile_update": (_tile_update, 1, dict(M=8, N=16), (128, 128)),
     "corner": (_corner, 1, dict(M=8, N=16), (128, 128)),
@@ -212,9 +218,11 @@ def check(name, folder, *, native=True):
         sig["index"] = "*i32"
     scalars = {"tail": (19, ), "corner": (5, 13), "tile_update": (8, 16)}.get(name, ())
     sig.update({kernel.arg_names[len(lengths) + i]: "i32" for i in range(len(scalars))})
+    histogram = name in ("short_histogram", "plain_histogram")
+    staged = bool(scalars) or histogram
     compiled = compile_agent(kernel, sig, constants, shapes=[(n, ) for n in lengths], blocks=grid, folder=folder,
-                             stage_memory=bool(scalars), scalars={len(lengths) + i: n
-                                                                  for i, n in enumerate(scalars)})
+                             stage_memory=staged, scalars={len(lengths) + i: n
+                                                           for i, n in enumerate(scalars)})
     if grid > 1:
         assert compiled.blocks == 1
         assert compiled.access[1] == "rw"
@@ -227,8 +235,8 @@ def check(name, folder, *, native=True):
         if name in ("indirect", "scatter"):
             inputs[1] = torch.randint(-3, 10, (160, ), generator=rng, dtype=torch.int32)
             inputs[1][64:70] = torch.tensor([-1, 0, 1, 6, 6, 7])
-        if name == "short_histogram":
-            inputs[0][64:70] = torch.tensor([-1, 5, 5, 5, 63, 64])
+        if histogram:
+            inputs[0][64:71] = torch.tensor([-1, 5, 5, 5, 63, 64, 0])
         expected = [t.clone() for t in inputs]
         _reference(name, [t[64:-64] for t in expected], grid)
         for route in ("agent", "tle") if native else ("agent", ):
@@ -237,7 +245,7 @@ def check(name, folder, *, native=True):
             if route == "agent":
                 compiled.bind([actual[i] for i in compiled.argument_indices])()
             else:
-                kernel[(grid, )](*actual, *scalars, **constants, tle_stage_memory=bool(scalars))
+                kernel[(grid, )](*actual, *scalars, **constants, tle_stage_memory=staged)
             torch.npu.synchronize()
             for a, e in zip(storage, expected, strict=True):
                 torch.testing.assert_close(a.cpu(), e, atol=0, rtol=0)

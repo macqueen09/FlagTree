@@ -1453,6 +1453,11 @@ class CodeGenerator(ast.NodeVisitor):
                 fn, args = alternative
                 kws = {}
         if getattr(self.builder.options, "tle_stage_memory", False):
+            if fn is language.histogram and not getattr(self.builder.options, "tle_agent_intrinsics", False):
+                # Agent IR counts active bins directly. Only the native
+                # staged route needs correction for excluded lanes.
+                from triton.experimental.tle.language.dsa.numerics import checked_histogram
+                fn = checked_histogram
             if fn is language.load or fn is language.store or fn is language.make_block_ptr:
                 from triton.experimental.tle import dsa
                 fn = {language.load: dsa.load, language.store: dsa.store, language.make_block_ptr:
