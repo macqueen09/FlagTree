@@ -1,3 +1,4 @@
+import pytest
 import triton
 import triton.experimental.tle as tle
 import triton.language as tl
@@ -6,6 +7,7 @@ from triton.compiler.compiler import ASTSource
 from triton.compiler.code_generator import ast_to_ttir
 from triton._C.libtriton import ir, tle as tle_ir
 from triton._C.libtriton.ascend import ir as ascend_ir
+from triton.experimental.tle.language.dsa.types import buffer, buffer_type
 
 
 class Options:
@@ -36,6 +38,12 @@ def bind_buffer():
     # tle.dsa.ascend.UB is triton.language.extra.extension.cann.core.ascend_address_space.UB
     buffer1 = tle.dsa.alloc(shape=[32, 32], dtype=tl.float32, mem_addr_space=tle.dsa.ascend.UB)
     tle.dsa.to_tensor(buffer1, writable=True)
+
+
+@triton.jit
+def method_to_tensor():
+    buf = tle.dsa.alloc(shape=[32], dtype=tl.float32, mem_addr_space=tle.dsa.ascend.UB)
+    buf.to_tensor(writable=False)
 
 
 @triton.jit
@@ -206,6 +214,20 @@ def assert_public_dsa_uses_commonir(mlir):
 def test_bind_buffer_commonir():
     mlir = compile_kernel(bind_buffer, {}, {})
     assert_public_dsa_uses_commonir(mlir)
+
+
+def test_buffer_method_to_tensor_commonir():
+    mlir = compile_kernel(method_to_tensor, {}, {})
+    assert_public_dsa_uses_commonir(mlir)
+    assert "tensor<32xf32>" in mlir
+
+
+def test_buffer_methods_require_semantic_outside_jit():
+    buf = buffer(None, buffer_type(tl.float32, [32]))
+    with pytest.raises(ValueError, match="_semantic"):
+        buf.to_tensor()
+    with pytest.raises(ValueError, match="_semantic"):
+        buf.subview([0], [16], [1], _semantic=None)
 
 
 def test_copy_buffer_commonir():
