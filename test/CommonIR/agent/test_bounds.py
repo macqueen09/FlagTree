@@ -478,6 +478,32 @@ class TestBounds(unittest.TestCase):
                 self.assertEqual(analyze(sched).status, "valid")
                 self.assertEqual(to_dict(from_dict(to_dict(sched))), to_dict(sched))
 
+    def test_counted_and_predicate_loop_limits_are_independent(self):
+        from agent.abi import bind_grid
+        from agent.bounded import iteration_limits
+
+        limits = {"for": 1, "while": 4}
+        self.assertEqual(iteration_limits(3), (3, 3))
+        self.assertEqual(iteration_limits(limits), (1, 4))
+        invalid = [
+            {"for": 1},
+            {"for": 1, "while": 9},
+            {"for": True, "while": 2},
+            {"for": 0, "while": 4},
+            {"for": 1, "while": 1, "extra": 2},
+        ]
+        for bad in invalid:
+            with self.assertRaises(Unsupported):
+                iteration_limits(bad, minimum=1, maximum=8)
+        for name, limit in limits.items():
+            g, _ = bind_grid(graph("dynamic_" + name), (0, 1, 2, 3), 1, dynamic_iterations=limits)
+            self.assertEqual([entry["limit"] for entry in g["bounded_loops"]], [limit])
+            self.assertEqual([op["attrs"]["limit"] for op in g["ops"] if op["name"] == "agent.loop_limit"], [limit])
+            sched, trace = lower(g, [(4, ), (1, ), (4, ), (1, )], 1, checked_indices=True)
+            self.assertEqual(sched.params[-1].name, "address_status")
+            self.assertEqual(sum(row["op"] == "agent.loop_limit" for row in trace), 1)
+            self.assertEqual(analyze(sched).status, "valid")
+
     def test_dynamic_trip_counts_cannot_silently_truncate(self):
         from agent.abi import bind_grid
 

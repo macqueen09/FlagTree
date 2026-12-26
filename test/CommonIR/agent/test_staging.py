@@ -46,6 +46,25 @@ class TestStaging(unittest.TestCase):
         self.region[1].append(dict(name="tile.subview", inputs=["tmp"]))
         self.retained()
 
+    def test_conditional_store_reads_an_outer_ub_tile(self):
+        from agent.predicate import Predicates
+        from agent.reader import Unsupported
+
+        def guard(src, dst, local=(), **attrs):
+            op = dict(name="tile.copy", attrs=attrs)
+            return Predicates(self.types, None, None).protect(op, 0, (), "p", [src, dst], set(local))
+
+        stmt, inputs = guard("tmp", "b")
+        self.assertEqual(stmt["guard"], "p")
+        self.assertEqual(inputs, ["tmp", "b"])
+        self.assertEqual(guard("a", "tmp", ["tmp"])[0]["guard"], "p")
+        self.types["outer"] = "!tile.buf<[8], f32, l1>"
+        for src, dst in (("a", "tmp"), ("outer", "a"), ("a", "b"), ("tmp", "outer")):
+            with self.assertRaisesRegex(Unsupported, "conditional DMA"):
+                guard(src, dst)
+        with self.assertRaisesRegex(Unsupported, "synchronous"):
+            guard("tmp", "a", **{"async": True})
+
     def test_reverse_direction(self):
         self.region[2][0]["inputs"].reverse()
         self.retained()

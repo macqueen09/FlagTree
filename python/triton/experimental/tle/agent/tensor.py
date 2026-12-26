@@ -1103,6 +1103,25 @@ class StaticTensor(Lanes):
         values = args[0]
         require(len(args) in (1, 2) and values.ty in ("i32", "i16", "i8", "i64"), "invalid histogram")
         dst = self.buffer(key)
+        # For very short input vectors, read each lane once and retain it
+        # across the loop over bins. All accesses still use static indices.
+        # This bounds the number of footprint checks for byte-radix passes.
+        if bins >= 64 and prod(values.shape) <= 8:
+            words = []
+            for lane in range(prod(values.shape)):
+                offset = const(lane, "i32")
+                value = self.scalar.save(values.item(offset))
+                enabled = self.scalar.save(args[1].item(offset)) if len(args) == 2 else None
+                words.append((value, enabled))
+            with self.loop(bins, "bin") as j:
+                total = const(0, "i32")
+                for value, enabled in words:
+                    match = value == j
+                    if enabled is not None:
+                        match = make("and", match, enabled)
+                    total = total + match.cast("i32")
+                self.b.write(dst[j], total)
+            return
         with self.loop(bins, "bin") as j:
             acc = self.scalar.save(const(0, "i32"))
             with self.loop(prod(values.shape)) as i:

@@ -91,13 +91,15 @@ class Predicates:
         if name in ("tt.load", "tt.store", "tt.atomic_rmw", "tt.atomic_cas", "agent.trap_if", "tt.assert"):
             return dict(op, guard=guard), args
         if name == "tile.copy":
-            # A branch-local UB slot cannot be observed on the other path.
-            # The tensor scheduler must still prove the enabled GM footprint.
-            require(
-                len(args) == 2 and not op["attrs"].get("async")
-                and (args[1] in local and "!tt.ptr" in self.types[args[0]]
-                     or args[0] in local and "!tt.ptr" in self.types[args[1]]),
-                "conditional DMA needs a private tile and synchronous GM access")
+            # Loading into an outer tile could clobber the value seen after
+            # the join. A synchronous store only reads its UB source, which
+            # may be initialized outside the branch. The scheduler checks
+            # initialization, the program predicate and the GM footprint.
+            require(len(args) == 2 and not op["attrs"].get("async"), "conditional DMA must be synchronous")
+            src, dst = (self.types[v] for v in args)
+            incoming = args[1] in local and "!tt.ptr" in src
+            outgoing = src.startswith("!tile.buf<") and src.endswith(", ub>") and "!tt.ptr" in dst
+            require(incoming or outgoing, "conditional DMA needs a private destination or a UB source")
             return dict(op, guard=guard), args
         if name == "tile.store_tensor":
             require(args[1] in local, "conditional mutation of an outer tile")

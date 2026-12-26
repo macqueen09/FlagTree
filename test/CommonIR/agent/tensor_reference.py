@@ -382,6 +382,16 @@ class TensorProgram(ScalarProgram):
             if name == "tt.load":
                 check(valid.all() or a.get("padding") == "zero", "missing load padding")
             return self.access(name, [ptr, *args[1:], valid])
+        if name in ("tt.reshape", "tt.expand_dims", "tt.trans") and isinstance(args[0], Pointer):
+            ptr = args[0]
+            if name == "tt.trans":
+                offsets = np.transpose(ptr.offsets, a["order"])
+            elif name == "tt.expand_dims":
+                offsets = np.expand_dims(ptr.offsets, a["axis"])
+            else:
+                offsets = ptr.offsets.reshape(shape)
+            check(tuple(offsets.shape) == tuple(shape), "pointer layout shape")
+            return Pointer(ptr.number, offsets)
         if name == "tt.broadcast":
             if isinstance(args[0], Pointer):
                 return Pointer(args[0].number, np.broadcast_to(args[0].offsets, shape))

@@ -47,7 +47,7 @@ def run(root):
             folder=root / str(use_while),
             scalars={},
             checked_indices=True,
-            dynamic_iterations=limit,
+            dynamic_iterations={"for": 1, "while": limit} if use_while else {"for": limit, "while": 1},
         )
         if not program.checked:
             raise AssertionError("expected a device trip check")

@@ -10,6 +10,7 @@ from functools import lru_cache
 from math import prod
 
 from .abi import bind_grid, specialize
+from .bounded import iteration_limits
 from .indexing import Value, index_math, indirect_address, pack, shape_of, transform
 from .reader import Unsupported, require
 from .scalar import dtype
@@ -115,7 +116,7 @@ def binding(graph, record, *, checked_elements=None, with_permutation=False):
                                    storage_offsets=record["profile"].get("storage_offsets"))
     require(list(order) == list(record["permutation"]), "different pointer permutation")
     limit = record["profile"].get("dynamic_iterations", 8)
-    require(type(limit) is int and 1 <= limit <= 8, "invalid probe iteration bound")
+    iteration_limits(limit, minimum=1, maximum=8)
     graph, effective = bind_grid(normalized, order, grid, dynamic_iterations=limit if checked_elements else 0)
     extents = [0] * len(graph["args"])
     storage = {}
